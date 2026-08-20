@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cosmic Cleaner</title>
+<style>
+  body {
+    background-color: #0b0a1a;
+    color: #fff;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+  }
+  #game-container {
+    display: flex;
+    background: #14182e;
+    border: 4px solid #3b4870;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 0 30px rgba(0, 150, 255, 0.3);
+  }
+  canvas {
+    background: #080711;
+    border: 2px solid #28304d;
+    border-radius: 6px;
+    cursor: crosshair;
+  }
+  #ui-panel {
+    width: 220px;
+    margin-left: 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .panel-box {
+    background: #1a203b;
+    border: 2px solid #3b4870;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  h3 { margin: 0 0 8px 0; font-size: 14px; color: #82aaff; text-transform: uppercase; }
+  .stat { font-size: 14px; margin-bottom: 5px; }
+  .val { color: #ffd700; font-weight: bold; }
+  .progress-bar {
+    width: 100%;
+    height: 14px;
+    background: #0d111d;
+    border: 1px solid #3b4870;
+    border-radius: 7px;
+    overflow: hidden;
+    margin-top: 5px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00bcd4, #3f51b5);
+    width: 0%;
+    transition: width 0.1s;
+  }
+  button {
+    width: 100%;
+    background: #28304d;
+    color: #fff;
+    border: 1px solid #546594;
+    padding: 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    margin-top: 5px;
+  }
+  button:hover { background: #3b4870; }
+  button:disabled { background: #181d2f; color: #555; border-color: #28304d; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="canvas" width="600" height="400"></canvas>
+  <div id="ui-panel">
+    <div>
+      <div class="panel-box">
+        <h3>Suction Power</h3>
+        <div class="stat">Level: <span id="suction-lvl" class="val">1</span></div>
+        <div class="progress-bar"><div id="suction-bar" class="progress-fill" style="width: 20%"></div></div>
+      </div>
+      
+      <div class="panel-box">
+        <h3>Currency</h3>
+        <div class="stat">🪙 <span id="currency" class="val">0</span></div>
+      </div>
+
+      <div class="panel-box">
+        <h3>Upgrades</h3>
+        <button id="btn-upgrade-power">Power Up (🪙 50)</button>
+        <button id="btn-upgrade-nozzle">Wide Nozzle (🪙 150)</button>
+      </div>
+    </div>
+
+    <div class="panel-box" style="margin-bottom:0;">
+      <h3>Level Progress</h3>
+      <div class="progress-bar"><div id="level-bar" class="progress-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// Game State
+let currency = 0;
+let suctionPower = 1;
+let suctionRadius = 100;
+let wideNozzleUnlocked = false;
+let cleanedCount = 0;
+const targetClean = 25;
+
+// Mouse Position
+const mouse = { x: 300, y: 200, isDown: false };
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - rect.left;
+  mouse.y = e.clientY - rect.top;
+});
+canvas.addEventListener('mousedown', () => mouse.isDown = true);
+canvas.addEventListener('mouseup', () => mouse.isDown = false);
+
+// Player (Bot)
+const bot = { x: 100, y: 310, width: 40, height: 30 };
+
+// Debris items
+const debrisTypes = [
+  { name: 'Can', color: '#e74c3c', radius: 10, value: 10 },
+  { name: 'Boot', color: '#8d6e63', radius: 14, value: 20 },
+  { name: 'Chip', color: '#2ecc71', radius: 8, value: 15 },
+  { name: 'Satellite Dish', color: '#bdc3c7', radius: 18, value: 35 },
+  { name: 'Engine Part', color: '#e67e22', radius: 22, value: 50 }
+];
+
+let items = [];
+function spawnItem() {
+  const type = debrisTypes[Math.floor(Math.random() * debrisTypes.length)];
+  items.push({
+    x: 250 + Math.random() * 320,
+    y: 50 + Math.random() * 300,
+    vx: (Math.random() - 0.5) * 0.5,
+    vy: (Math.random() - 0.5) * 0.5,
+    ...type
+  });
+}
+
+// Initial items
+for (let i = 0; i < 12; i++) spawnItem();
+
+// Stars background
+const stars = Array.from({ length: 60 }, () => ({
+  x: Math.random() * canvas.width,
+  y: Math.random() * canvas.height,
+  size: Math.random() * 2
+}));
+
+// Main Loop
+function update() {
+  // Spawn replacement debris
+  if (items.length < 10) spawnItem();
+
+  // Hose nozzle position follows mouse
+  const nozzleX = mouse.x;
+  const nozzleY = mouse.y;
+
+  // Process items
+  for (let i = items.length - 1; i >= 0; i--) {
+    let item = items[i];
+
+    // Float drift
+    item.x += item.vx;
+    item.y += item.vy;
+
+    // Bounce edges
+    if (item.x < 220 || item.x > canvas.width - 20) item.vx *= -1;
+    if (item.y < 20 || item.y > canvas.height - 20) item.vy *= -1;
+
+    // Suction pull logic
+    if (mouse.isDown) {
+      let dx = nozzleX - item.x;
+      let dy = nozzleY - item.y;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (dist < suctionRadius) {
+        let force = (1 - dist / suctionRadius) * (suctionPower * 2.5);
+        item.x += (dx / dist) * force;
+        item.y += (dy / dist) * force;
+
+        // Collect item
+        if (dist < item.radius + 5) {
+          currency += item.value;
+          cleanedCount++;
+          items.splice(i, 1);
+          updateUI();
+        }
+      }
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw Background Stars
+  ctx.fillStyle = '#ffffff';
+  stars.forEach(s => ctx.fillRect(s.x, s.y, s.size, s.size));
+
+  // Draw Space Cliff / Ground
+  ctx.fillStyle = '#2c3e50';
+  ctx.beginPath();
+  ctx.moveTo(0, 400);
+  ctx.lineTo(200, 400);
+  ctx.lineTo(200, 320);
+  ctx.lineTo(0, 320);
+  ctx.fill();
+
+  // Draw Robot Body
+  ctx.fillStyle = '#f39c12';
+  ctx.fillRect(bot.x, bot.y, bot.width, bot.height);
+  // Screen/Eye
+  ctx.fillStyle = '#64ffda';
+  ctx.fillRect(bot.x + 22, bot.y + 6, 14, 10);
+
+  // Draw Flexible Vacuum Hose
+  ctx.strokeStyle = '#95a5a6';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(bot.x + bot.width, bot.y + 15);
+  // Control point creates flexible curve
+  const cpX = (bot.x + bot.width + mouse.x) / 2;
+  const cpY = Math.max(bot.y, mouse.y) + 50;
+  ctx.quadraticCurveTo(cpX, cpY, mouse.x, mouse.y);
+  ctx.stroke();
+
+  // Draw Nozzle Head
+  ctx.fillStyle = '#7f8c8d';
+  ctx.beginPath();
+  ctx.arc(mouse.x, mouse.y, wideNozzleUnlocked ? 16 : 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Draw Suction Field when active
+  if (mouse.isDown) {
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.4)';
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.08)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, suctionRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fill();
+  }
+
+  // Draw Floating Space Debris
+  items.forEach(item => {
+    ctx.fillStyle = item.color;
+    ctx.beginPath();
+    ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+}
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+// UI & Upgrades
+const currencyEl = document.getElementById('currency');
+const levelBar = document.getElementById('level-bar');
+const suctionLvlEl = document.getElementById('suction-lvl');
+const suctionBar = document.getElementById('suction-bar');
+const btnPower = document.getElementById('btn-upgrade-power');
+const btnNozzle = document.getElementById('btn-upgrade-nozzle');
+
+function updateUI() {
+  currencyEl.innerText = currency;
+  suctionLvlEl.innerText = suctionPower;
+  suctionBar.style.width = Math.min(100, suctionPower * 20) + '%';
+  
+  const progressPercent = Math.min(100, (cleanedCount / targetClean) * 100);
+  levelBar.style.width = progressPercent + '%';
+
+  btnPower.disabled = currency < 50 || suctionPower >= 5;
+  btnNozzle.disabled = currency < 150 || wideNozzleUnlocked;
+}
+
+btnPower.addEventListener('click', () => {
+  if (currency >= 50 && suctionPower < 5) {
+    currency -= 50;
+    suctionPower++;
+    updateUI();
+  }
+});
+
+btnNozzle.addEventListener('click', () => {
+  if (currency >= 150 && !wideNozzleUnlocked) {
+    currency -= 150;
+    wideNozzleUnlocked = true;
+    suctionRadius = 160;
+    btnNozzle.innerText = "Wide Nozzle (Owned)";
+    updateUI();
+  }
+});
+
+updateUI();
+gameLoop();
+</script>
+</body>
+</html>
