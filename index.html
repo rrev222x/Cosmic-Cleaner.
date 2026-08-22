@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Cosmic Cleaner</title>
+<title>Cosmic Cleaner - Prototype</title>
 <style>
   body {
     background-color: #0b0a1a;
@@ -31,7 +31,7 @@
     cursor: crosshair;
   }
   #ui-panel {
-    width: 240px;
+    width: 250px;
     margin-left: 15px;
     display: flex;
     flex-direction: column;
@@ -43,19 +43,26 @@
     font-weight: bold;
     color: #00e5ff;
     text-shadow: 0 0 8px #00e5ff;
-    margin-bottom: 10px;
+    margin-bottom: 4px;
     letter-spacing: 2px;
+  }
+  .tagline {
+    text-align: center;
+    font-size: 10px;
+    color: #ffd700;
+    margin-bottom: 10px;
   }
   .panel-box {
     background: #1a203b;
     border: 2px solid #3b4870;
     border-radius: 6px;
-    padding: 10px;
+    padding: 8px 10px;
     margin-bottom: 8px;
   }
-  h3 { margin: 0 0 6px 0; font-size: 12px; color: #82aaff; text-transform: uppercase; }
-  .stat { font-size: 13px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  h3 { margin: 0 0 4px 0; font-size: 11px; color: #82aaff; text-transform: uppercase; }
+  .stat { font-size: 12px; margin-bottom: 3px; display: flex; justify-content: space-between; }
   .val { color: #ffd700; font-weight: bold; }
+  .rules-text { font-size: 10px; color: #b0bec5; line-height: 1.3; margin: 0; }
   .progress-bar {
     width: 100%;
     height: 12px;
@@ -80,13 +87,24 @@
     border-radius: 4px;
     cursor: pointer;
     font-family: inherit;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: bold;
     margin-top: 4px;
   }
   button:hover { background: #3b4870; }
   button:disabled { background: #181d2f; color: #555; border-color: #28304d; cursor: not-allowed; }
   
+  .demo-btn {
+    background: #e67e22;
+    color: #fff;
+    border: 1px solid #f39c12;
+    padding: 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .demo-btn:hover { background: #d35400; }
+
   /* Menu Overlay */
   #menu-overlay {
     position: absolute;
@@ -102,13 +120,14 @@
     align-items: center;
     z-index: 10;
   }
-  .menu-title { font-size: 26px; color: #00e5ff; margin-bottom: 15px; font-weight: bold; }
-  .option-group { margin-bottom: 15px; text-align: center; }
-  .option-label { color: #82aaff; font-size: 12px; margin-bottom: 6px; text-transform: uppercase; }
+  .menu-title { font-size: 24px; color: #00e5ff; margin-bottom: 2px; font-weight: bold; }
+  .menu-subtitle { font-size: 12px; color: #ffd700; margin-bottom: 12px; }
+  .option-group { margin-bottom: 12px; text-align: center; }
+  .option-label { color: #82aaff; font-size: 11px; margin-bottom: 4px; text-transform: uppercase; }
   .btn-group { display: flex; gap: 8px; }
   .btn-option {
     width: auto;
-    padding: 8px 14px;
+    padding: 6px 12px;
     background: #1a203b;
     border: 2px solid #3b4870;
   }
@@ -118,13 +137,13 @@
     color: #00e5ff;
   }
   .start-btn {
-    width: 200px;
+    width: 220px;
     padding: 10px;
     background: #00bcd4;
     color: #000;
-    font-size: 14px;
+    font-size: 13px;
     border: none;
-    margin-top: 10px;
+    margin-top: 6px;
   }
   .start-btn:hover { background: #00e5ff; }
 </style>
@@ -134,9 +153,10 @@
 <div id="game-container">
   <canvas id="canvas" width="600" height="420"></canvas>
   
-  <!-- Main Start Menu Overlay -->
+  <!-- Main Menu Overlay -->
   <div id="menu-overlay">
     <div class="menu-title">🚀 COSMIC CLEANER</div>
+    <div class="menu-subtitle">Grade 7 Shark Tank Prototype</div>
     
     <div class="option-group">
       <div class="option-label">Select Mode</div>
@@ -157,25 +177,32 @@
     </div>
 
     <button class="start-btn" onclick="startGame()">START MISSION</button>
+    <button class="start-btn" style="background:#e67e22; color:#fff;" onclick="startDemoMode()">🦈 SHARK DEMO ROUND (30s)</button>
   </div>
 
   <div id="ui-panel">
     <div>
       <div class="logo">🚀 COSMIC CLEANER</div>
+      <div class="tagline">"Sweep the Stars. Save the Station."</div>
       
       <div class="panel-box">
         <h3>Mission Status</h3>
         <div class="stat">Timer: <span id="timer-val" class="val">--</span></div>
         <div class="stat">Lives: <span id="lives-val" class="val">--</span></div>
-        <div class="stat">Currency: <span id="currency-val" class="val">🪙 0</span></div>
+        <div class="stat">Revenue: <span id="currency-val" class="val">R0</span></div>
       </div>
 
       <div class="panel-box">
-        <h3>Vacuum Add-ons</h3>
-        <button id="btn-power">Power Up (+Force) - 🪙 40</button>
-        <button id="btn-nozzle">Wide Nozzle - 🪙 100</button>
-        <button id="btn-boost">Boost Module (2x Pull) - 🪙 150</button>
-        <button id="btn-freeze">Freeze Time (8s) - 🪙 200</button>
+        <h3>Game Objective & Rules</h3>
+        <p class="rules-text">• Hold Left Click to activate suction nozzle.<br>• Catch debris to earn Rands.<br>• ⚠️ AVOID BOMBS (💣) on Med/Hard!</p>
+      </div>
+
+      <div class="panel-box">
+        <h3>Vacuum Upgrades</h3>
+        <button id="btn-power">Power Up (+Force) - R40</button>
+        <button id="btn-nozzle">Wide Nozzle - R100</button>
+        <button id="btn-boost">Boost Module (2.5x) - R150</button>
+        <button id="btn-freeze">Freeze Time (8s) - R200</button>
       </div>
     </div>
 
@@ -191,12 +218,12 @@
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 
-// Game Config & Selection State
+// Game Config
 let selectedMode = 'challenge';
 let selectedDiff = 'medium';
 let gameStarted = false;
 
-// Game Parameters
+// Game State
 let currency = 0;
 let lives = 3;
 let maxLives = 3;
@@ -216,7 +243,7 @@ let boostMultiplier = 1;
 let boostTimer = 0;
 let freezeTimer = 0;
 
-// Mouse
+// Mouse tracking
 const mouse = { x: 300, y: 200, isDown: false };
 canvas.addEventListener('mousemove', (e) => {
   const rect = canvas.getBoundingClientRect();
@@ -226,12 +253,10 @@ canvas.addEventListener('mousemove', (e) => {
 canvas.addEventListener('mousedown', () => mouse.isDown = true);
 canvas.addEventListener('mouseup', () => mouse.isDown = false);
 
-// Menu Selection Functions
 function selectMode(mode, btn) {
   selectedMode = mode;
   btn.parentElement.querySelectorAll('.btn-option').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
-
   document.getElementById('diff-group').style.display = (mode === 'sandbox') ? 'none' : 'block';
 }
 
@@ -244,12 +269,10 @@ function selectDiff(diff, btn) {
 function startGame() {
   document.getElementById('menu-overlay').style.display = 'none';
 
-  // Apply Difficulty Tuning
   if (selectedDiff === 'easy') { timeLeft = 90; speedMultiplier = 0.7; maxLives = 5; }
   if (selectedDiff === 'medium') { timeLeft = 60; speedMultiplier = 1.0; maxLives = 3; }
   if (selectedDiff === 'hard') { timeLeft = 35; speedMultiplier = 1.5; maxLives = 1; }
 
-  // Apply Mode Override
   if (selectedMode === 'sandbox') { currency = 9999; maxLives = Infinity; }
   lives = maxLives;
 
@@ -257,7 +280,20 @@ function startGame() {
   updateUI();
 }
 
-// Debris Types (including Space Bomb hazard)
+function startDemoMode() {
+  selectedMode = 'challenge';
+  selectedDiff = 'easy';
+  document.getElementById('menu-overlay').style.display = 'none';
+  timeLeft = 30;
+  speedMultiplier = 0.8;
+  maxLives = 3;
+  lives = 3;
+  currency = 200; // Extra cash for Shark demonstration
+  gameStarted = true;
+  updateUI();
+}
+
+// Debris Items with Rand Values
 const debrisTypes = [
   { name: 'Microchip', color: '#2ecc71', radius: 10, value: 10, speed: 1.2, isBomb: false },
   { name: 'Soda Can', color: '#e74c3c', radius: 12, value: 15, speed: 1.5, isBomb: false },
@@ -269,7 +305,6 @@ const debrisTypes = [
 
 let items = [];
 function spawnItem() {
-  // Chance to spawn a bomb increases on higher difficulties
   let spawnBomb = false;
   if (selectedMode !== 'sandbox') {
     const bombChance = selectedDiff === 'hard' ? 0.35 : (selectedDiff === 'medium' ? 0.25 : 0.1);
@@ -289,7 +324,7 @@ function spawnItem() {
   });
 }
 
-// Second Interval Loop
+// Timer Loop
 setInterval(() => {
   if (!gameStarted || gameOver || gameWon) return;
 
@@ -315,7 +350,7 @@ setInterval(() => {
   if (gameStarted && !gameOver && !gameWon && items.length < 8) spawnItem();
 }, 1200);
 
-// Background Stars
+// Stars Background
 const stars = Array.from({ length: 50 }, () => ({
   x: Math.random() * canvas.width,
   y: Math.random() * canvas.height,
@@ -331,14 +366,12 @@ function update() {
   for (let i = items.length - 1; i >= 0; i--) {
     let item = items[i];
 
-    // Falling Physics
     item.y += isTimeFrozen ? item.vy * 0.2 : item.vy;
     item.x += item.vx;
 
-    // Missed item handling (falling off screen)
+    // Off-screen handling
     if (item.y - item.radius > canvas.height) {
       items.splice(i, 1);
-      // Bombs falling harmlessly off screen doesn't cost a life
       if (selectedMode !== 'sandbox' && !item.isBomb) {
         lives--;
         updateUI();
@@ -347,7 +380,7 @@ function update() {
       continue;
     }
 
-    // Vacuum Pull
+    // Suction pull
     if (mouse.isDown) {
       let dx = mouse.x - item.x;
       let dy = mouse.y - item.y;
@@ -358,15 +391,13 @@ function update() {
         item.x += (dx / dist) * force;
         item.y += (dy / dist) * force;
 
-        // Collect / Trigger Collision
         if (dist < item.radius + 8) {
           if (item.isBomb) {
-            // Sucking up a Bomb
             items.splice(i, 1);
             if (selectedDiff === 'medium' || selectedDiff === 'hard') {
-              gameOver = true; // Instant Loss on Medium/Hard
+              gameOver = true;
             } else if (selectedMode !== 'sandbox') {
-              lives -= 2; // Heavy penalty on Easy
+              lives -= 2;
               if (lives <= 0) gameOver = true;
             }
           } else {
@@ -385,11 +416,11 @@ function update() {
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Stars
+  // Background Stars
   ctx.fillStyle = '#ffffff';
   stars.forEach(s => ctx.fillRect(s.x, s.y, s.size, s.size));
 
-  // Station Platform
+  // Station Base
   ctx.fillStyle = '#2c3e50';
   ctx.fillRect(0, 330, 160, 90);
   ctx.fillStyle = '#e67e22';
@@ -397,7 +428,7 @@ function draw() {
   ctx.fillStyle = '#64ffda';
   ctx.fillRect(28, 314, 12, 8);
 
-  // Hose
+  // Vacuum Hose
   ctx.strokeStyle = boostTimer > 0 ? '#f1c40f' : '#95a5a6';
   ctx.lineWidth = 8;
   ctx.beginPath();
@@ -411,7 +442,7 @@ function draw() {
   ctx.arc(mouse.x, mouse.y, wideNozzleOwned ? 15 : 10, 0, Math.PI * 2);
   ctx.fill();
 
-  // Vacuum Beam
+  // Beam
   if (mouse.isDown) {
     ctx.strokeStyle = boostTimer > 0 ? 'rgba(241, 196, 15, 0.6)' : 'rgba(0, 229, 255, 0.4)';
     ctx.fillStyle = boostTimer > 0 ? 'rgba(241, 196, 15, 0.1)' : 'rgba(0, 229, 255, 0.08)';
@@ -434,16 +465,16 @@ function draw() {
 
     ctx.fillStyle = item.isBomb ? '#ff3300' : '#ffd700';
     ctx.font = '10px Courier New';
-    ctx.fillText(item.isBomb ? '💣 HAZARD!' : '+' + item.value, item.x - 14, item.y - item.radius - 3);
+    ctx.fillText(item.isBomb ? '💣 BOMB' : '+R' + item.value, item.x - 14, item.y - item.radius - 3);
   });
 
-  // Freeze Effect
+  // Freeze FX
   if (freezeTimer > 0) {
     ctx.fillStyle = 'rgba(0, 188, 212, 0.1)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  // End Game Screens
+  // End Overlays
   if (gameOver) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -452,7 +483,7 @@ function draw() {
     ctx.fillText('MISSION FAILED', 200, 200);
     ctx.fillStyle = '#fff';
     ctx.font = '14px Courier New';
-    ctx.fillText('Refresh page to try again!', 180, 230);
+    ctx.fillText('Refresh page to pitch again!', 170, 230);
   } else if (gameWon) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -471,7 +502,7 @@ function gameLoop() {
   requestAnimationFrame(gameLoop);
 }
 
-// UI Panel Update
+// UI Controls
 const timerEl = document.getElementById('timer-val');
 const livesEl = document.getElementById('lives-val');
 const currencyEl = document.getElementById('currency-val');
@@ -488,7 +519,7 @@ function updateUI() {
 
   timerEl.innerText = selectedMode === 'sandbox' || selectedMode === 'arcade' ? '∞' : (freezeTimer > 0 ? `FROZEN (${freezeTimer}s)` : `${timeLeft}s`);
   livesEl.innerText = selectedMode === 'sandbox' ? '∞' : '❤️ '.repeat(Math.max(0, lives));
-  currencyEl.innerText = `🪙 ${currency}`;
+  currencyEl.innerText = `R${currency}`;
   quotaEl.innerText = selectedMode === 'challenge' ? `${caughtCount} / ${targetQuota}` : `${caughtCount}`;
   levelBar.style.width = selectedMode === 'challenge' ? Math.min(100, (caughtCount / targetQuota) * 100) + '%' : '100%';
 
@@ -503,7 +534,7 @@ btnPower.addEventListener('click', () => {
     currency -= 40;
     suctionLevel++;
     suctionPower += 1.2;
-    btnPower.innerText = suctionLevel >= 5 ? 'Power (MAX)' : `Power Up Lvl ${suctionLevel} - 🪙 40`;
+    btnPower.innerText = suctionLevel >= 5 ? 'Power (MAX)' : `Power Up Lvl ${suctionLevel} - R40`;
     updateUI();
   }
 });
