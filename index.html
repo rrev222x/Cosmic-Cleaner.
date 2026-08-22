@@ -257,18 +257,29 @@ function startGame() {
   updateUI();
 }
 
-// Debris Types
+// Debris Types (including Space Bomb hazard)
 const debrisTypes = [
-  { name: 'Microchip', color: '#2ecc71', radius: 10, value: 10, speed: 1.2 },
-  { name: 'Soda Can', color: '#e74c3c', radius: 12, value: 15, speed: 1.5 },
-  { name: 'Space Boot', color: '#8d6e63', radius: 15, value: 25, speed: 1.0 },
-  { name: 'Dish Antenna', color: '#bdc3c7', radius: 18, value: 40, speed: 0.8 },
-  { name: 'Energy Orb', color: '#f1c40f', radius: 8, value: 60, speed: 2.2 }
+  { name: 'Microchip', color: '#2ecc71', radius: 10, value: 10, speed: 1.2, isBomb: false },
+  { name: 'Soda Can', color: '#e74c3c', radius: 12, value: 15, speed: 1.5, isBomb: false },
+  { name: 'Space Boot', color: '#8d6e63', radius: 15, value: 25, speed: 1.0, isBomb: false },
+  { name: 'Dish Antenna', color: '#bdc3c7', radius: 18, value: 40, speed: 0.8, isBomb: false },
+  { name: 'Energy Orb', color: '#f1c40f', radius: 8, value: 60, speed: 2.2, isBomb: false },
+  { name: 'Space Bomb', color: '#ff0033', radius: 14, value: 0, speed: 1.6, isBomb: true }
 ];
 
 let items = [];
 function spawnItem() {
-  const type = debrisTypes[Math.floor(Math.random() * debrisTypes.length)];
+  // Chance to spawn a bomb increases on higher difficulties
+  let spawnBomb = false;
+  if (selectedMode !== 'sandbox') {
+    const bombChance = selectedDiff === 'hard' ? 0.35 : (selectedDiff === 'medium' ? 0.25 : 0.1);
+    if (Math.random() < bombChance) spawnBomb = true;
+  }
+
+  const type = spawnBomb 
+    ? debrisTypes.find(d => d.isBomb) 
+    : debrisTypes[Math.floor(Math.random() * (debrisTypes.length - 1))];
+
   items.push({
     x: 180 + Math.random() * 380,
     y: -20,
@@ -324,10 +335,11 @@ function update() {
     item.y += isTimeFrozen ? item.vy * 0.2 : item.vy;
     item.x += item.vx;
 
-    // Missed item handling
+    // Missed item handling (falling off screen)
     if (item.y - item.radius > canvas.height) {
       items.splice(i, 1);
-      if (selectedMode !== 'sandbox') {
+      // Bombs falling harmlessly off screen doesn't cost a life
+      if (selectedMode !== 'sandbox' && !item.isBomb) {
         lives--;
         updateUI();
         if (lives <= 0) gameOver = true;
@@ -346,12 +358,23 @@ function update() {
         item.x += (dx / dist) * force;
         item.y += (dy / dist) * force;
 
-        // Collect
+        // Collect / Trigger Collision
         if (dist < item.radius + 8) {
-          currency += item.value;
-          caughtCount++;
-          items.splice(i, 1);
-          if (selectedMode === 'challenge' && caughtCount >= targetQuota) gameWon = true;
+          if (item.isBomb) {
+            // Sucking up a Bomb
+            items.splice(i, 1);
+            if (selectedDiff === 'medium' || selectedDiff === 'hard') {
+              gameOver = true; // Instant Loss on Medium/Hard
+            } else if (selectedMode !== 'sandbox') {
+              lives -= 2; // Heavy penalty on Easy
+              if (lives <= 0) gameOver = true;
+            }
+          } else {
+            currency += item.value;
+            caughtCount++;
+            items.splice(i, 1);
+            if (selectedMode === 'challenge' && caughtCount >= targetQuota) gameWon = true;
+          }
           updateUI();
         }
       }
@@ -405,13 +428,13 @@ function draw() {
     ctx.beginPath();
     ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = item.isBomb ? '#ff3300' : '#fff';
+    ctx.lineWidth = item.isBomb ? 2 : 1;
     ctx.stroke();
 
-    ctx.fillStyle = '#ffd700';
+    ctx.fillStyle = item.isBomb ? '#ff3300' : '#ffd700';
     ctx.font = '10px Courier New';
-    ctx.fillText('+' + item.value, item.x - 10, item.y - item.radius - 3);
+    ctx.fillText(item.isBomb ? '💣 HAZARD!' : '+' + item.value, item.x - 14, item.y - item.radius - 3);
   });
 
   // Freeze Effect
