@@ -16,6 +16,7 @@
     user-select: none;
   }
   #game-container {
+    position: relative;
     display: flex;
     background: #14182e;
     border: 4px solid #3b4870;
@@ -85,20 +86,87 @@
   }
   button:hover { background: #3b4870; }
   button:disabled { background: #181d2f; color: #555; border-color: #28304d; cursor: not-allowed; }
+  
+  /* Menu Overlay */
+  #menu-overlay {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 600px;
+    height: 420px;
+    background: rgba(10, 10, 26, 0.95);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+  }
+  .menu-title { font-size: 26px; color: #00e5ff; margin-bottom: 15px; font-weight: bold; }
+  .option-group { margin-bottom: 15px; text-align: center; }
+  .option-label { color: #82aaff; font-size: 12px; margin-bottom: 6px; text-transform: uppercase; }
+  .btn-group { display: flex; gap: 8px; }
+  .btn-option {
+    width: auto;
+    padding: 8px 14px;
+    background: #1a203b;
+    border: 2px solid #3b4870;
+  }
+  .btn-option.selected {
+    border-color: #00e5ff;
+    background: #28304d;
+    color: #00e5ff;
+  }
+  .start-btn {
+    width: 200px;
+    padding: 10px;
+    background: #00bcd4;
+    color: #000;
+    font-size: 14px;
+    border: none;
+    margin-top: 10px;
+  }
+  .start-btn:hover { background: #00e5ff; }
 </style>
 </head>
 <body>
 
 <div id="game-container">
   <canvas id="canvas" width="600" height="420"></canvas>
+  
+  <!-- Main Start Menu Overlay -->
+  <div id="menu-overlay">
+    <div class="menu-title">🚀 COSMIC CLEANER</div>
+    
+    <div class="option-group">
+      <div class="option-label">Select Mode</div>
+      <div class="btn-group">
+        <button class="btn-option selected" onclick="selectMode('challenge', this)">Challenge</button>
+        <button class="btn-option" onclick="selectMode('arcade', this)">Arcade (Endless)</button>
+        <button class="btn-option" onclick="selectMode('sandbox', this)">Sandbox</button>
+      </div>
+    </div>
+
+    <div class="option-group" id="diff-group">
+      <div class="option-label">Select Difficulty</div>
+      <div class="btn-group">
+        <button class="btn-option" onclick="selectDiff('easy', this)">Easy</button>
+        <button class="btn-option selected" onclick="selectDiff('medium', this)">Medium</button>
+        <button class="btn-option" onclick="selectDiff('hard', this)">Hard</button>
+      </div>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">START MISSION</button>
+  </div>
+
   <div id="ui-panel">
     <div>
       <div class="logo">🚀 COSMIC CLEANER</div>
       
       <div class="panel-box">
         <h3>Mission Status</h3>
-        <div class="stat">Timer: <span id="timer-val" class="val">60s</span></div>
-        <div class="stat">Lives: <span id="lives-val" class="val">❤️ ❤️ ❤️</span></div>
+        <div class="stat">Timer: <span id="timer-val" class="val">--</span></div>
+        <div class="stat">Lives: <span id="lives-val" class="val">--</span></div>
         <div class="stat">Currency: <span id="currency-val" class="val">🪙 0</span></div>
       </div>
 
@@ -123,16 +191,23 @@
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 
+// Game Config & Selection State
+let selectedMode = 'challenge';
+let selectedDiff = 'medium';
+let gameStarted = false;
+
 // Game Parameters
 let currency = 0;
 let lives = 3;
+let maxLives = 3;
 let timeLeft = 60;
+let speedMultiplier = 1;
 let caughtCount = 0;
 const targetQuota = 20;
 let gameOver = false;
 let gameWon = false;
 
-// Upgrades & Boosts
+// Upgrades
 let suctionLevel = 1;
 let suctionPower = 2.5;
 let suctionRadius = 90;
@@ -151,7 +226,38 @@ canvas.addEventListener('mousemove', (e) => {
 canvas.addEventListener('mousedown', () => mouse.isDown = true);
 canvas.addEventListener('mouseup', () => mouse.isDown = false);
 
-// Debris Types with different values and speeds
+// Menu Selection Functions
+function selectMode(mode, btn) {
+  selectedMode = mode;
+  btn.parentElement.querySelectorAll('.btn-option').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+
+  document.getElementById('diff-group').style.display = (mode === 'sandbox') ? 'none' : 'block';
+}
+
+function selectDiff(diff, btn) {
+  selectedDiff = diff;
+  btn.parentElement.querySelectorAll('.btn-option').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function startGame() {
+  document.getElementById('menu-overlay').style.display = 'none';
+
+  // Apply Difficulty Tuning
+  if (selectedDiff === 'easy') { timeLeft = 90; speedMultiplier = 0.7; maxLives = 5; }
+  if (selectedDiff === 'medium') { timeLeft = 60; speedMultiplier = 1.0; maxLives = 3; }
+  if (selectedDiff === 'hard') { timeLeft = 35; speedMultiplier = 1.5; maxLives = 1; }
+
+  // Apply Mode Override
+  if (selectedMode === 'sandbox') { currency = 9999; maxLives = Infinity; }
+  lives = maxLives;
+
+  gameStarted = true;
+  updateUI();
+}
+
+// Debris Types
 const debrisTypes = [
   { name: 'Microchip', color: '#2ecc71', radius: 10, value: 10, speed: 1.2 },
   { name: 'Soda Can', color: '#e74c3c', radius: 12, value: 15, speed: 1.5 },
@@ -166,23 +272,24 @@ function spawnItem() {
   items.push({
     x: 180 + Math.random() * 380,
     y: -20,
-    vy: type.speed + Math.random() * 0.5,
+    vy: (type.speed * speedMultiplier) + Math.random() * 0.4,
     vx: (Math.random() - 0.5) * 0.5,
     ...type
   });
 }
 
-// Timer Loop
-const gameInterval = setInterval(() => {
-  if (gameOver || gameWon) return;
+// Second Interval Loop
+setInterval(() => {
+  if (!gameStarted || gameOver || gameWon) return;
 
-  if (freezeTimer > 0) {
-    freezeTimer--;
-  } else {
-    timeLeft--;
-    if (timeLeft <= 0) {
-      if (caughtCount >= targetQuota) gameWon = true;
-      else gameOver = true;
+  if (selectedMode === 'challenge') {
+    if (freezeTimer > 0) freezeTimer--;
+    else {
+      timeLeft--;
+      if (timeLeft <= 0) {
+        if (caughtCount >= targetQuota) gameWon = true;
+        else gameOver = true;
+      }
     }
   }
 
@@ -192,12 +299,12 @@ const gameInterval = setInterval(() => {
   updateUI();
 }, 1000);
 
-// Spawner
+// Spawner Loop
 setInterval(() => {
-  if (!gameOver && !gameWon && items.length < 8) spawnItem();
+  if (gameStarted && !gameOver && !gameWon && items.length < 8) spawnItem();
 }, 1200);
 
-// Stars
+// Background Stars
 const stars = Array.from({ length: 50 }, () => ({
   x: Math.random() * canvas.width,
   y: Math.random() * canvas.height,
@@ -205,7 +312,7 @@ const stars = Array.from({ length: 50 }, () => ({
 }));
 
 function update() {
-  if (gameOver || gameWon) return;
+  if (!gameStarted || gameOver || gameWon) return;
 
   const currentPower = suctionPower * boostMultiplier;
   const isTimeFrozen = freezeTimer > 0;
@@ -213,20 +320,22 @@ function update() {
   for (let i = items.length - 1; i >= 0; i--) {
     let item = items[i];
 
-    // Falling Motion
+    // Falling Physics
     item.y += isTimeFrozen ? item.vy * 0.2 : item.vy;
     item.x += item.vx;
 
-    // Check if missed (hits bottom)
+    // Missed item handling
     if (item.y - item.radius > canvas.height) {
       items.splice(i, 1);
-      lives--;
-      updateUI();
-      if (lives <= 0) gameOver = true;
+      if (selectedMode !== 'sandbox') {
+        lives--;
+        updateUI();
+        if (lives <= 0) gameOver = true;
+      }
       continue;
     }
 
-    // Vacuum Pull Physics
+    // Vacuum Pull
     if (mouse.isDown) {
       let dx = mouse.x - item.x;
       let dy = mouse.y - item.y;
@@ -237,12 +346,12 @@ function update() {
         item.x += (dx / dist) * force;
         item.y += (dy / dist) * force;
 
-        // Catch Item
+        // Collect
         if (dist < item.radius + 8) {
           currency += item.value;
           caughtCount++;
           items.splice(i, 1);
-          if (caughtCount >= targetQuota) gameWon = true;
+          if (selectedMode === 'challenge' && caughtCount >= targetQuota) gameWon = true;
           updateUI();
         }
       }
@@ -253,19 +362,19 @@ function update() {
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Background Stars
+  // Stars
   ctx.fillStyle = '#ffffff';
   stars.forEach(s => ctx.fillRect(s.x, s.y, s.size, s.size));
 
-  // Station Platform (Left Side)
+  // Station Platform
   ctx.fillStyle = '#2c3e50';
   ctx.fillRect(0, 330, 160, 90);
   ctx.fillStyle = '#e67e22';
-  ctx.fillRect(10, 310, 35, 20); // Bot Body
+  ctx.fillRect(10, 310, 35, 20);
   ctx.fillStyle = '#64ffda';
-  ctx.fillRect(28, 314, 12, 8); // Bot Eye
+  ctx.fillRect(28, 314, 12, 8);
 
-  // Vacuum Hose
+  // Hose
   ctx.strokeStyle = boostTimer > 0 ? '#f1c40f' : '#95a5a6';
   ctx.lineWidth = 8;
   ctx.beginPath();
@@ -273,13 +382,13 @@ function draw() {
   ctx.quadraticCurveTo((45 + mouse.x) / 2, Math.max(320, mouse.y) + 40, mouse.x, mouse.y);
   ctx.stroke();
 
-  // Vacuum Nozzle
+  // Nozzle
   ctx.fillStyle = '#7f8c8d';
   ctx.beginPath();
   ctx.arc(mouse.x, mouse.y, wideNozzleOwned ? 15 : 10, 0, Math.PI * 2);
   ctx.fill();
 
-  // Active Vacuum Field
+  // Vacuum Beam
   if (mouse.isDown) {
     ctx.strokeStyle = boostTimer > 0 ? 'rgba(241, 196, 15, 0.6)' : 'rgba(0, 229, 255, 0.4)';
     ctx.fillStyle = boostTimer > 0 ? 'rgba(241, 196, 15, 0.1)' : 'rgba(0, 229, 255, 0.08)';
@@ -290,7 +399,7 @@ function draw() {
     ctx.fill();
   }
 
-  // Draw Falling Debris with values
+  // Debris Items
   items.forEach(item => {
     ctx.fillStyle = item.color;
     ctx.beginPath();
@@ -300,13 +409,12 @@ function draw() {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Value Tag
     ctx.fillStyle = '#ffd700';
     ctx.font = '10px Courier New';
     ctx.fillText('+' + item.value, item.x - 10, item.y - item.radius - 3);
   });
 
-  // Freeze FX Overlay
+  // Freeze Effect
   if (freezeTimer > 0) {
     ctx.fillStyle = 'rgba(0, 188, 212, 0.1)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -340,7 +448,7 @@ function gameLoop() {
   requestAnimationFrame(gameLoop);
 }
 
-// UI Controls
+// UI Panel Update
 const timerEl = document.getElementById('timer-val');
 const livesEl = document.getElementById('lives-val');
 const currencyEl = document.getElementById('currency-val');
@@ -353,11 +461,13 @@ const btnBoost = document.getElementById('btn-boost');
 const btnFreeze = document.getElementById('btn-freeze');
 
 function updateUI() {
-  timerEl.innerText = freezeTimer > 0 ? `FROZEN (${freezeTimer}s)` : `${timeLeft}s`;
-  livesEl.innerText = '❤️ '.repeat(Math.max(0, lives));
+  if (!gameStarted) return;
+
+  timerEl.innerText = selectedMode === 'sandbox' || selectedMode === 'arcade' ? '∞' : (freezeTimer > 0 ? `FROZEN (${freezeTimer}s)` : `${timeLeft}s`);
+  livesEl.innerText = selectedMode === 'sandbox' ? '∞' : '❤️ '.repeat(Math.max(0, lives));
   currencyEl.innerText = `🪙 ${currency}`;
-  quotaEl.innerText = `${caughtCount} / ${targetQuota}`;
-  levelBar.style.width = Math.min(100, (caughtCount / targetQuota) * 100) + '%';
+  quotaEl.innerText = selectedMode === 'challenge' ? `${caughtCount} / ${targetQuota}` : `${caughtCount}`;
+  levelBar.style.width = selectedMode === 'challenge' ? Math.min(100, (caughtCount / targetQuota) * 100) + '%' : '100%';
 
   btnPower.disabled = currency < 40 || suctionLevel >= 5;
   btnNozzle.disabled = currency < 100 || wideNozzleOwned;
@@ -402,7 +512,6 @@ btnFreeze.addEventListener('click', () => {
   }
 });
 
-updateUI();
 gameLoop();
 </script>
 </body>
