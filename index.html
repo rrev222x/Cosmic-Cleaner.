@@ -165,17 +165,15 @@
 <body>
 
 <div id="game-wrapper">
-  <!-- Top Pitch Header -->
   <div id="pitch-header">
     <div>
       <span class="pitch-title">🚀 COSMIC CLEANER</span>
       <span class="pitch-subtitle"> | Grade 7 Shark Tank Game Pitch Brief</span>
     </div>
-    <div class="usp-badge">USP: Honest Gameplay - 0% Fake Ads & 0% Microtransactions</div>
+    <div class="usp-badge">USP: Honest Gameplay - 0% Fake Ads & 0% Micro-transactions</div>
   </div>
 
   <div id="main-layout">
-    <!-- Left Panel: Brief Pitch Information -->
     <div id="pitch-panel">
       <div class="panel-box">
         <h3>1. Target Audience</h3>
@@ -192,10 +190,10 @@
 
       <div class="panel-box">
         <h3>3. Business Model</h3>
-        <p>• <b>Retail Price:</b> R150 (One-time buy)</p>
-        <p>• <b>Cost per Unit:</b> R50</p>
-        <p>• <b>Profit Margin:</b> R100 per game</p>
-        <p>• <b>Investment Ask:</b> R100,000 for 10% equity</p>
+        <p>• <b>Retail Price:</b> R0 (Free Download)</p>
+        <p>• <b>Monetization:</b> Rewarded Ads</p>
+        <p>• <b>Net Profit:</b> ~R3.00 per user</p>
+        <p>• <b>Investment Ask:</b> R150,000 for 15% equity</p>
       </div>
 
       <div class="panel-box">
@@ -205,11 +203,9 @@
       </div>
     </div>
 
-    <!-- Center Canvas Display -->
     <div id="canvas-container">
       <canvas id="canvas" width="600" height="420"></canvas>
       
-      <!-- Start Menu -->
       <div id="menu-overlay">
         <div class="menu-title">🚀 COSMIC CLEANER</div>
         <div class="menu-sub">SHARK TANK PROTOTYPE BRIEF EDITION</div>
@@ -231,11 +227,9 @@
         </div>
 
         <button class="start-btn" onclick="startGame()">START GAME MISSION</button>
-        <button class="start-btn" style="background:#e67e22; color:#fff;" onclick="startDemoMode()">🦈 SHARK DEMO ROUND (30s)</button>
       </div>
     </div>
 
-    <!-- Right Panel: Rules & Controls -->
     <div id="ui-panel">
       <div class="panel-box">
         <h3>Mission Status</h3>
@@ -323,19 +317,6 @@ function startGame() {
   if (selectedDiff === 'hard') { timeLeft = 35; speedMultiplier = 1.5; maxLives = 1; }
   if (selectedMode === 'sandbox') { currency = 9999; maxLives = Infinity; }
   lives = maxLives;
-  gameStarted = true;
-  updateUI();
-}
-
-function startDemoMode() {
-  selectedMode = 'challenge';
-  selectedDiff = 'easy';
-  document.getElementById('menu-overlay').style.display = 'none';
-  timeLeft = 30;
-  speedMultiplier = 0.8;
-  maxLives = 3;
-  lives = 3;
-  currency = 200;
   gameStarted = true;
   updateUI();
 }
